@@ -17,16 +17,33 @@ use testapi;
 use networking;
 use serial_terminal qw(select_root_console);
 
+sub switch_to_staging {
+    # Assumes a prod 1.x install, which keeps config.json in its legacy path
+    my $config = "/usr/share/securedrop-workstation-dom0-config/config.json";
+
+    # Templates follow config.json's environment on the updater's next apply
+    assert_script_run("sed -i 's/\"environment\": \"prod\"/\"environment\": \"staging\"/' $config");
+    assert_script_run("grep '\"environment\": \"staging\"' $config");
+
+    # dom0 packages need the staging repo (from the GIT_REF checkout)
+    assert_script_run("sudo -u user bash -c 'cd /home/user/securedrop-workstation && python3 scripts/bootstrap-keyring.py --env staging'", timeout => 300);
+}
+
 sub run {
     my ($self) = @_;
+    my $upgrade = get_var('SECUREDROP_UPGRADE');
 
     select_root_console;
 
-    # Install dependencies that enable sd-dev (minimal) to act as an update VM
-    assert_script_run("qvm-run -p sd-dev 'sudo apt-get install -y rpm gpg git createrepo-c qubes-core-agent-dom0-updates'", timeout=> 120);
+    if ($upgrade eq 'staging') {
+        switch_to_staging();
+    } else {
+        # Install dependencies that enable sd-dev (minimal) to act as an update VM
+        assert_script_run("qvm-run -p sd-dev 'sudo apt-get install -y rpm gpg git createrepo-c qubes-core-agent-dom0-updates'", timeout=> 120);
 
-    # TODO: switch environment to the one set during installation
-    $self->{rpm_server_pid} = background_script_run("sudo -u user script -e -c \"bash -c 'cd securedrop-workstation && ./scripts/local-rpm-server.sh'; echo local-rpm-server-finished-\$?- >/dev/$testapi::serialdev\" securedrop-yum-server.log </dev/null");
+        # TODO: switch environment to the one set during installation
+        $self->{rpm_server_pid} = background_script_run("sudo -u user script -e -c \"bash -c 'cd securedrop-workstation && ./scripts/local-rpm-server.sh'; echo local-rpm-server-finished-\$?- >/dev/$testapi::serialdev\" securedrop-yum-server.log </dev/null");
+    }
 
     $self->select_gui_console;
 
@@ -51,10 +68,12 @@ sub run {
 
     select_root_console;
 
-    # Cleanly shut down yum server (otherwise updatevm not set back to orignal)
-    script_run("kill -2 " . $self->{sd_server_pid});  # Shut down server with "Ctrl-C"
-    my $res = testapi::wait_serial(qr/local-sd-server-finished-\d+-/, timeout => 15);
-    diag "script could not be shut down" unless $res;
+    if ($upgrade ne 'staging') {
+        # Cleanly shut down yum server (otherwise updatevm not set back to orignal)
+        script_run("kill -2 " . $self->{sd_server_pid});  # Shut down server with "Ctrl-C"
+        my $res = testapi::wait_serial(qr/local-sd-server-finished-\d+-/, timeout => 15);
+        diag "script could not be shut down" unless $res;
+    }
 
     # TODO sanity-checking updater logs
 }

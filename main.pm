@@ -190,7 +190,7 @@ if (check_var('SECUREDROP_INSTALL_PREP', '1')) {
     autotest::loadtest("tests/securedrop/install_prep.pm");
 } elsif (check_var('SECUREDROP_INSTALL', '1')) {
     autotest::loadtest("tests/securedrop/install_workstation.pm");
-} elsif (check_var('SECUREDROP_UPGRADE', '1')) {
+} elsif (get_var('SECUREDROP_UPGRADE')) {
     autotest::loadtest("tests/securedrop/install_workstation_updates.pm");
 } elsif (check_var('SECUREDROP_TEST', "test_dom0")) {
     autotest::loadtest("tests/securedrop/test_dom0.pm");
