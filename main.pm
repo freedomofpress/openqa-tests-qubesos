@@ -28,6 +28,10 @@ if (check_var('SECUREDROP_SUPPORT_SERVER', 'focal')) {
     autotest::loadtest("tests/securedrop/support_server_focal.pm");
     return 1;
 }
+if (check_var('SECUREDROP_SUPPORT_CLIENT', 'focal')) {
+    autotest::loadtest("tests/securedrop/support_server_focal_client.pm");
+    return 1;
+}
 
 if (get_var('ISO')) {
     autotest::loadtest "tests/isosize.pm";

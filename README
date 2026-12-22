@@ -83,4 +83,5 @@ SecureDrop variables used in tests:
  - `SECUREDROP_ENV` - target envionment ('dev', 'staging', 'prod', 'prod-qa')
  - `SECUREDROP_UPGRADE` - when set to any value, it'll install prod first and then the target `SECUREDROP_ENV`
  - `SECUREDROP_SUPPORT_SERVER` - when set to `focal`, the job is an Ubuntu focal cloud image instead of Qubes; it serves a test file over HTTP (port 8000) and waits for its parallel children; expose the port on the worker host with `NICTYPE_USER_OPTIONS=hostfwd=tcp::18%WORKER_ID%-:8000`, so each worker uses its own host port
+ - `SECUREDROP_SUPPORT_CLIENT` - when set to `focal`, the job is an Ubuntu focal cloud image instead of Qubes; it waits for the support server (set `PARALLEL_WITH` to it) and fetches the test file from it, a quick check of the server without booting Qubes
  - `SECUREDROP_USE_SUPPORT_SERVER` - when set, the job waits for the support server (set `PARALLEL_WITH` to it) and fetches the test file from it; both jobs need `PARALLEL_ONE_HOST_ONLY=1`, as the forwarded port is only reachable on the same worker host
